@@ -141,3 +141,9 @@ Next: publish a versioned source release, verify CI, repeat the pilot
 across different probe intervals and add a lightweight incident summary only
 after the monitoring core is proven. Decide the public repository and release
 license before publishing.
+
+## One-command startup
+
+Run `./start.sh` to launch Docker, Kubernetes, Ollama and the AI dashboard automatically.
+
+Open http://127.0.0.1:8002/ to access OpsPilot.
