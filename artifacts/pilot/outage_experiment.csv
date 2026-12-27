@@ -1,0 +1,4 @@
+trial,check_interval_seconds,stop_trigger_to_detection_seconds,restart_trigger_to_detection_seconds,observed_incident_duration_seconds,incident_count_deduplicated
+1,0.5,0.474,0.46,2.013,1
+2,0.5,0.443,0.448,2.022,2
+3,0.5,0.424,0.419,2.018,3

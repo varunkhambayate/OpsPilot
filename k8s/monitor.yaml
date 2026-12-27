@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monitor-config
+  namespace: opspilot
+data:
+  OPSPILOT_TARGET: "http://demo-api:8001/health"
+  OPSPILOT_INTERVAL: "5"
+  OPSPILOT_TIMEOUT: "3"
+  OPSPILOT_DB: "/app/data/opspilot.db"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: incident-data
+  namespace: opspilot
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  namespace: opspilot
+spec:
+  replicas: 1
+  # The SQLite database has one writer. Avoid overlapping pods on updates.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: monitor
+  template:
+    metadata:
+      labels:
+        app: monitor
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: monitor
+          image: opspilot:0.2.0
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: monitor-config
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: incident-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monitor
+  namespace: opspilot
+spec:
+  type: ClusterIP
+  selector:
+    app: monitor
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

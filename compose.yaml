@@ -1,0 +1,30 @@
+services:
+  monitor:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OPSPILOT_TARGET: http://demo:8001/health
+      OPSPILOT_INTERVAL: "5"
+      OPSPILOT_TIMEOUT: "3"
+      OPSPILOT_DB: /app/data/opspilot.db
+    volumes:
+      - monitor-data:/app/data
+    depends_on:
+      demo:
+        condition: service_healthy
+  demo:
+    build: .
+    command: ["python", "demo_service.py"]
+    environment:
+      DEMO_HOST: 0.0.0.0
+      DEMO_PORT: "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "127.0.0.1:8001:8001"
+volumes:
+  monitor-data:
